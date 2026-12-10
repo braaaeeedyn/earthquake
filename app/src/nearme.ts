@@ -5,9 +5,11 @@
 
 import { Capacitor } from '@capacitor/core'
 
+// The portfolio copy (braedynthompson.com/seismicsocal) has no backend of its own, so its build sets
+// VITE_LIVE_ORIGIN to the live site; the live site itself leaves it unset and calls /api relatively.
 const API_BASE = Capacitor.isNativePlatform()
   ? ((import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://10.0.2.2:8000')
-  : ''
+  : ((import.meta.env.VITE_LIVE_ORIGIN as string | undefined) ?? '')
 
 export const api = (path: string) => API_BASE + path
 

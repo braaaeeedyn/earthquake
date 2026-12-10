@@ -35,7 +35,7 @@ export interface Seismic {
 // Relative URL (no leading slash) so it resolves under base './' on web and in the
 // Capacitor WebView. Cache-busted so refreshed results are picked up.
 export async function loadSeismic(): Promise<Seismic> {
-  const res = await fetch(`seismic.json?t=${Date.now()}`, { cache: 'no-store' })
+  const res = await fetch(`${import.meta.env.BASE_URL}seismic.json?t=${Date.now()}`, { cache: 'no-store' })
   if (!res.ok) throw new Error(`Failed to load results (HTTP ${res.status})`)
   return (await res.json()) as Seismic
 }

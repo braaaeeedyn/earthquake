@@ -50,7 +50,7 @@ export default function Coverage() {
 
   useEffect(() => {
     getStations().then(setStations).catch(() => setFailed(true))
-    fetch('socal_cities.json').then((r) => r.json()).then(setCities).catch(() => setCities([]))
+    fetch(import.meta.env.BASE_URL + 'socal_cities.json').then((r) => r.json()).then(setCities).catch(() => setCities([]))
   }, [])
 
   const land = useMemo(() => ringPath(SOCAL_LAND), [])

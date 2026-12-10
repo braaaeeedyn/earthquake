@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { loadSeismic, type Seismic, type Task } from './seismic'
-import { caTop, geocode, getAppVersion, getHealth, getStations, liveStatus, sendContact, type Health, type ModelInfo, type Station, type UsgsEvent, type CaWindow } from './nearme'
+import { api, caTop, geocode, getAppVersion, getHealth, getStations, liveStatus, sendContact, type Health, type ModelInfo, type Station, type UsgsEvent, type CaWindow } from './nearme'
 import { enablePush, disablePush, initPush, isNativeApp, subscribedStations, subscribedName, subscribedMode, type AlertMode } from './push'
 import { getMyLocation } from './geo'
 import { APP_VERSION, mustUpdate, updateAvailable } from './version'
@@ -43,9 +43,14 @@ const ROWS: { n: string; kicker: string; key: string; q: string; figure: string;
   },
 ]
 
+// Prefix when the build is served from a subfolder (the portfolio copy at /seismicsocal/); '' at a web root.
+const ROOT = import.meta.env.BASE_URL.startsWith('/') ? import.meta.env.BASE_URL.replace(/\/$/, '') : ''
+// The route part of a pathname: the prefix and any trailing slash (static hosts add one) removed.
+const routePath = (p: string) => p.slice(ROOT.length).replace(/\/$/, '') || '/'
+
 // Tiny pathname router: push a new path and re-render (no router dependency for a handful of pages).
 function navigate(path: string) {
-  window.history.pushState({}, '', path)
+  window.history.pushState({}, '', ROOT + path)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
@@ -70,7 +75,7 @@ function contactSupport() {
 export default function App() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [live, setLive] = useState(false)
-  const [path, setPath] = useState(() => window.location.pathname)
+  const [path, setPath] = useState(() => routePath(window.location.pathname))
   const [contactOpen, setContactOpen] = useState(false)
   const [gate, setGate] = useState<{ blocked: boolean; latest: string } | null>(null)
 
@@ -91,7 +96,7 @@ export default function App() {
     const checkLive = () => liveStatus().then((v) => active && setLive(v))
     checkLive()
     const id = setInterval(checkLive, 15000)   // poll the SeedLink watcher status
-    const onPop = () => setPath(window.location.pathname)
+    const onPop = () => setPath(routePath(window.location.pathname))
     const onContact = () => setContactOpen(true)
     window.addEventListener('popstate', onPop)
     window.addEventListener('open-contact', onContact)
@@ -114,7 +119,7 @@ export default function App() {
   return (
     <div className="app">
       <nav className="nav">
-        <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>SeismicSoCal</a>
+        <a className="brand" href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}>SeismicSoCal</a>
         <span className="live">
           <span className={`dot ${live ? 'on' : ''}`} aria-hidden /> {live ? 'live · SeedLink' : 'offline · SeedLink'}
         </span>
@@ -151,9 +156,9 @@ export default function App() {
       <footer className="footer">
         <p>Research &amp; education · real Southern California network data · not an official warning system</p>
         <p className="footer-links">
-          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy') }}>Privacy</a>
+          <a href={ROOT + '/privacy'} onClick={(e) => { e.preventDefault(); navigate('/privacy') }}>Privacy</a>
           <span aria-hidden> · </span>
-          <a href="/health" onClick={(e) => { e.preventDefault(); navigate('/health') }}>Model health</a>
+          <a href={ROOT + '/health'} onClick={(e) => { e.preventDefault(); navigate('/health') }}>Model health</a>
           <span aria-hidden> · </span>
           <button type="button" className="linklike" onClick={contactSupport}>Contact support</button>
         </p>
@@ -249,7 +254,7 @@ function NotFound() {
       <h1>Page not found</h1>
       <p className="app-lede">That page doesn’t exist. It may have moved, or the link was mistyped.</p>
       <p className="app-back">
-        <a className="back-link" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
+        <a className="back-link" href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
       </p>
     </section>
   )
@@ -347,7 +352,7 @@ function ModelHealth() {
         </>
       )}
       <p className="app-back">
-        <a className="back-link" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
+        <a className="back-link" href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
       </p>
     </section>
   )
@@ -413,7 +418,7 @@ function Privacy() {
       </p>
 
       <p className="app-back">
-        <a className="back-link" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
+        <a className="back-link" href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
       </p>
     </section>
   )
@@ -445,7 +450,7 @@ function AppDownload() {
   const [sizeMB, setSizeMB] = useState<string | null>(null)
   useEffect(() => {
     let active = true
-    fetch('/seismicsocal.apk', { method: 'HEAD' })
+    fetch(api('/seismicsocal.apk'), { method: 'HEAD' })
       .then((r) => {
         const len = r.headers.get('content-length')
         if (active && len) setSizeMB((Number(len) / 1048576).toFixed(1))
@@ -470,7 +475,7 @@ function AppDownload() {
             <p className="app-file">seismicsocal.apk</p>
             <p className="muted app-file-sub">Android · v{APP_VERSION}{sizeMB ? ` · ${sizeMB} MB` : ''}</p>
           </div>
-          <a className="btn" href="/seismicsocal.apk" download="seismicsocal.apk">Download APK</a>
+          <a className="btn" href={api('/seismicsocal.apk')} download="seismicsocal.apk">Download APK</a>
         </div>
         <ol className="app-steps">
           <li>Download the APK on your Android device.</li>
@@ -484,7 +489,7 @@ function AppDownload() {
       </div>
 
       <p className="app-back">
-        <a className="back-link" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
+        <a className="back-link" href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a>
       </p>
     </section>
   )
@@ -816,7 +821,7 @@ function QuakeDetail() {
       <p className="legal-updated">{t ? new Date(t).toLocaleString() : ''} · {lat.toFixed(2)}, {lon.toFixed(2)}</p>
       <h2>How strong was it at your home?</h2>
       {h === null && <p className="muted">Estimating…</p>}
-      {h === 'none' && <p>Set your home in <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>Alert me near me</a> (use your
+      {h === 'none' && <p>Set your home in <a href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}>Alert me near me</a> (use your
         location or search a city) to see the estimated shaking there. Your home is stored only on this device.</p>}
       {h && h !== 'none' && (
         <div className="card mmi-card">
@@ -826,7 +831,7 @@ function QuakeDetail() {
             Checked against USGS “Did You Feel It?” reports: within one level in about 9 of 10 places. Not an official measurement.</p>
         </div>
       )}
-      <p className="app-back"><a className="back-link" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a></p>
+      <p className="app-back"><a className="back-link" href={ROOT + '/'} onClick={(e) => { e.preventDefault(); navigate('/') }}><Arrow dir="left" />Back to the console</a></p>
     </section>
   )
 }
@@ -839,7 +844,7 @@ function QuakeList({ title, events }: { title: string; events?: UsgsEvent[] }) {
       <ul className="recent-list">
         {events?.map((e) => (
           <li key={e.id}>
-            <a className="recent-link" href={quakeHref(e)} onClick={(ev) => { ev.preventDefault(); navigate(quakeHref(e)) }}>
+            <a className="recent-link" href={ROOT + quakeHref(e)} onClick={(ev) => { ev.preventDefault(); navigate(quakeHref(e)) }}>
               <span className={`m ${e.mag >= 5 ? 'hi' : ''}`}>M{e.mag.toFixed(1)}</span>
               <span className="place">{e.place}</span>
               <span className="r">{fmtDate(e.time)}</span>
@@ -1411,7 +1416,7 @@ function NearMe() {
           {!isNativeApp() && (
             <p className="download-note">
               Download the app for subscription and notifications -{' '}
-              <a href="/app" onClick={(e) => { e.preventDefault(); navigate('/app') }}>get the app</a>.
+              <a href={ROOT + '/app'} onClick={(e) => { e.preventDefault(); navigate('/app') }}>get the app</a>.
             </p>
           )}
           {msg && <p className={`form-msg ${msg.kind}`}>{msg.text}</p>}

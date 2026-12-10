@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:portfolio": "tsc --noEmit && vite build --mode portfolio && node export-portfolio.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -35,7 +35,7 @@ export function loadShakingModel(): Promise<ShakingModel> {
 }
 
 function loadGrid(): Promise<Vs30Grid> {
-  gridP ??= fetch('vs30_socal.json').then((r) => r.json() as Promise<Vs30Grid>)
+  gridP ??= fetch(import.meta.env.BASE_URL + 'vs30_socal.json').then((r) => r.json() as Promise<Vs30Grid>)
   return gridP
 }
 
